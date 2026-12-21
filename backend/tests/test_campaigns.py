@@ -78,3 +78,24 @@ def test_specialist_cannot_delete_non_draft_campaign(client):
     session.commit()
     session_generator.close()
     assert client.delete(f"/campaigns/{campaign_id}").status_code == 409
+
+
+def test_specialist_cannot_edit_campaign_after_sending_it_for_review(client):
+    login(client)
+    campaign_id = client.post("/campaigns", json=CAMPAIGN).json()["id"]
+    from app.main import app
+
+    session_generator = app.dependency_overrides[get_db]()
+    session = next(session_generator)
+    campaign = session.scalar(select(Campaign).where(Campaign.id == campaign_id))
+    campaign.status = "on_review"
+    session.commit()
+    session_generator.close()
+
+    response = client.patch(
+        f"/campaigns/{campaign_id}",
+        json={"objective": "Change the objective during review."},
+    )
+
+    assert response.status_code == 409
+    assert "cannot be edited" in response.json()["detail"]

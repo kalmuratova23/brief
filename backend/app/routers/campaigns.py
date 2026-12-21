@@ -6,7 +6,10 @@ from app.db import get_db
 from app.dependencies import get_current_user
 from app.models import Campaign, User
 from app.schemas.campaign import CampaignCreate, CampaignRead, CampaignUpdate
-from app.services.campaign_access import get_campaign_for_user
+from app.services.campaign_access import (
+    ensure_campaign_editable,
+    get_campaign_for_user,
+)
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
 
@@ -56,6 +59,7 @@ def update_campaign(
     if current_user.role != "specialist":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only specialists can edit campaigns")
     campaign = get_campaign_for_user(campaign_id, current_user, db)
+    ensure_campaign_editable(campaign)
     changes = payload.model_dump(exclude_unset=True)
     proposed_start = changes.get("start_date", campaign.start_date)
     proposed_end = changes.get("end_date", campaign.end_date)

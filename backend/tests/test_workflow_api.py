@@ -30,6 +30,22 @@ def test_status_history_and_role_transitions(client):
     campaign_id = client.post("/campaigns", json=CAMPAIGN).json()["id"]
 
     assert client.get(f"/campaigns/{campaign_id}/history").json() == []
+    missing_brief = client.post(
+        f"/campaigns/{campaign_id}/status",
+        json={"to_status": "on_review"},
+    )
+    assert missing_brief.status_code == 409
+    assert "brief is required" in missing_brief.json()["detail"]
+
+    from app.db import get_db
+    from app.main import app
+
+    session_generator = app.dependency_overrides[get_db]()
+    session = next(session_generator)
+    session.add(Brief(campaign_id=campaign_id, content_json={}))
+    session.commit()
+    session_generator.close()
+
     sent_for_review = client.post(
         f"/campaigns/{campaign_id}/status",
         json={"to_status": "on_review"},

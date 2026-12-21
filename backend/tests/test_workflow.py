@@ -31,7 +31,13 @@ def test_allowed_status_transitions(role, from_status, to_status):
     campaign = make_campaign(from_status)
     comment = "Please update the launch message." if to_status == "changes_requested" else None
 
-    change = transition_campaign(campaign, make_user(role), to_status, comment)
+    change = transition_campaign(
+        campaign,
+        make_user(role),
+        to_status,
+        comment,
+        has_brief=True,
+    )
 
     assert campaign.status == to_status
     assert change.from_status == from_status
@@ -52,7 +58,12 @@ def test_rejects_transitions_not_allowed_for_role(role, from_status, to_status):
     campaign = make_campaign(from_status)
 
     with pytest.raises(WorkflowError, match="not allowed"):
-        transition_campaign(campaign, make_user(role), to_status)
+        transition_campaign(
+            campaign,
+            make_user(role),
+            to_status,
+            has_brief=True,
+        )
 
     assert campaign.status == from_status
 
@@ -62,7 +73,13 @@ def test_requesting_changes_requires_nonempty_comment(comment):
     campaign = make_campaign("on_review")
 
     with pytest.raises(WorkflowError, match="comment is required"):
-        transition_campaign(campaign, make_user("head"), "changes_requested", comment)
+        transition_campaign(
+            campaign,
+            make_user("head"),
+            "changes_requested",
+            comment,
+            has_brief=True,
+        )
 
     assert campaign.status == "on_review"
 
@@ -75,6 +92,30 @@ def test_change_request_comment_is_trimmed():
         make_user("head"),
         "changes_requested",
         "  Clarify the target audience.  ",
+        has_brief=True,
     )
 
     assert change.comment == "Clarify the target audience."
+
+
+@pytest.mark.parametrize(
+    ("role", "from_status", "to_status"),
+    [
+        ("specialist", "draft", "on_review"),
+        ("head", "on_review", "approved"),
+        ("head", "on_review", "changes_requested"),
+    ],
+)
+def test_review_transitions_require_a_brief(role, from_status, to_status):
+    campaign = make_campaign(from_status)
+
+    with pytest.raises(WorkflowError, match="A brief is required"):
+        transition_campaign(
+            campaign,
+            make_user(role),
+            to_status,
+            comment="Please revise the message." if to_status == "changes_requested" else None,
+            has_brief=False,
+        )
+
+    assert campaign.status == from_status

@@ -134,11 +134,19 @@ export default function CampaignDetailPage() {
     void handleTransition("changes_requested", comment);
   }
 
-  const canEdit = user?.role === "specialist";
-  const canSendForReview =
-    canEdit &&
+  const canEdit =
+    user?.role === "specialist" &&
     (campaign?.status === "draft" || campaign?.status === "changes_requested");
-  const canReview = user?.role === "head" && campaign?.status === "on_review";
+  const canSendForReview = canEdit && Boolean(brief);
+  const needsBriefToSubmit = canEdit && !brief;
+  const reviewBlocked =
+    user?.role === "head" &&
+    campaign?.status === "on_review" &&
+    !brief;
+  const canReview =
+    user?.role === "head" &&
+    campaign?.status === "on_review" &&
+    Boolean(brief);
 
   if (invalidId) {
     return (
@@ -174,6 +182,27 @@ export default function CampaignDetailPage() {
         </div>
       </main>
     );
+  }
+
+  let workflowDescription = "Follow the campaign through its approval history.";
+  if (canSendForReview) {
+    workflowDescription =
+      "The brief is ready. Send it to the Head of Marketing for approval.";
+  } else if (needsBriefToSubmit) {
+    workflowDescription =
+      "Generate a brief before sending this campaign for review.";
+  } else if (canReview) {
+    workflowDescription =
+      "Review the campaign and brief, then approve or request changes.";
+  } else if (reviewBlocked) {
+    workflowDescription =
+      "This campaign cannot be reviewed until a brief is available.";
+  } else if (
+    user?.role === "specialist" &&
+    campaign.status === "on_review"
+  ) {
+    workflowDescription =
+      "Your brief is with the Head of Marketing. Editing is locked until a decision is made.";
   }
 
   return (
@@ -253,13 +282,7 @@ export default function CampaignDetailPage() {
           <div>
             <p className="page-kicker">Approval workflow</p>
             <h2>Review & activity</h2>
-            <p>
-              {canSendForReview
-                ? "Share this campaign with the Head of Marketing when it is ready."
-                : canReview
-                  ? "Review the campaign and brief, then approve or request changes."
-                  : "Follow the campaign through its approval history."}
-            </p>
+            <p>{workflowDescription}</p>
           </div>
           <div className="workflow-actions">
             {canSendForReview && (
@@ -294,6 +317,14 @@ export default function CampaignDetailPage() {
             )}
           </div>
         </div>
+
+        {(needsBriefToSubmit || reviewBlocked) && (
+          <div className="workflow-gate-note">
+            {needsBriefToSubmit
+              ? "Create a structured brief first. The review action will appear when it is ready."
+              : "Ask the specialist to prepare a brief before continuing the review."}
+          </div>
+        )}
 
         {canReview && requestChangesOpen && (
           <div className="review-comment-form">
@@ -380,8 +411,12 @@ export default function CampaignDetailPage() {
             <h2>Creative brief</h2>
             <p>
               {brief
-                ? "Review and refine the brief with your team."
-                : "Turn the campaign plan into a structured creative brief."}
+                ? canEdit
+                  ? "Refine the strategy, creative direction and channel activations."
+                  : "Review the submitted brief. Use the approval controls above to leave a decision."
+                : user?.role === "head"
+                  ? "The specialist has not prepared a brief for this campaign yet."
+                  : "Turn the campaign plan into a structured creative brief."}
             </p>
           </div>
           {canEdit && (
@@ -421,11 +456,17 @@ export default function CampaignDetailPage() {
           <div className="brief-card">
             <div className="brief-card-meta">
               <span className="brief-ai-badge">
-                <span aria-hidden="true">✦</span> AI generated
+                <span aria-hidden="true">
+                  {brief.generated_by_ai ? "✦" : "✎"}
+                </span>{" "}
+                {brief.generated_by_ai ? "AI generated" : "Manual brief"}
               </span>
               <span>
-                {brief.model ?? "BriefFlow AI"}
-                {brief.generation_ms !== null &&
+                {brief.generated_by_ai
+                  ? brief.model ?? "BriefFlow AI"
+                  : "Prepared by the campaign team"}
+                {brief.generated_by_ai &&
+                  brief.generation_ms !== null &&
                   ` · ${(brief.generation_ms / 1000).toFixed(1)}s`}
               </span>
             </div>

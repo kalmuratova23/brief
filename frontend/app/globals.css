@@ -1446,6 +1446,17 @@ button {
   margin-top: 14px;
 }
 
+.workflow-gate-note {
+  margin-top: 15px;
+  padding: 11px 13px;
+  border: 1px solid #e8ebe7;
+  border-radius: 8px;
+  background: #f8faf7;
+  color: #647068;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .workflow-history {
   padding-top: 18px;
 }

@@ -14,8 +14,12 @@ sign-up.
   budgets, dates, and KPIs.
 - A specialist can generate a structured creative brief from campaign context,
   review and edit it, then send the campaign for approval.
+- Seeded examples include clearly labeled manual briefs and approval history,
+  so the Head's review experience can be explored without fabricating AI output.
 - The Head of Marketing can review campaigns, approve them, or request changes
   with a required comment.
+- Campaigns and briefs are locked while under review or after approval; a
+  change request returns editing to the specialist.
 - Campaign status changes are recorded with the actor, timestamp, and comment.
 - The dashboard summarizes campaign statuses, budgets by category, launches in
   the next 14 days, and estimated time saved by AI-generated briefs.
@@ -102,8 +106,8 @@ DATABASE_URL=postgresql+psycopg://briefflow:briefflow@localhost:5432/briefflow
 
 The Compose database credentials are for local development only.
 
-Install dependencies, create the schema, and seed the two demo users and
-campaigns:
+Install dependencies, create the schema, and seed the two demo users, eight
+campaigns, curated manual briefs, and example approval history:
 
 ```bash
 cd backend
@@ -159,6 +163,7 @@ response must be valid JSON and pass the Pydantic `BriefContent` schema before
 it is stored or returned. The schema rejects extra fields, constrains required
 text and list sizes, and requires unique channel activations. The service also
 checks that the brief contains exactly the campaign's selected channels.
+Seeded sample briefs are marked as manual, not represented as AI output.
 
 Provider calls have a 30-second timeout and at most one retry for retryable
 provider or invalid-output failures. A failed or invalid response returns a

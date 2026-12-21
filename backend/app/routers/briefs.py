@@ -11,7 +11,10 @@ from app.services.brief_generator import (
     BriefGenerationNotConfigured,
     generate_brief,
 )
-from app.services.campaign_access import get_campaign_for_user
+from app.services.campaign_access import (
+    ensure_campaign_editable,
+    get_campaign_for_user,
+)
 
 router = APIRouter(prefix="/campaigns", tags=["briefs"])
 
@@ -42,6 +45,7 @@ def generate_campaign_brief(
 ) -> Brief:
     _require_specialist(current_user)
     campaign = get_campaign_for_user(campaign_id, current_user, db)
+    ensure_campaign_editable(campaign)
     try:
         generated = generate_brief(campaign)
     except BriefGenerationNotConfigured:
@@ -78,6 +82,7 @@ def update_campaign_brief(
 ) -> Brief:
     _require_specialist(current_user)
     campaign = get_campaign_for_user(campaign_id, current_user, db)
+    ensure_campaign_editable(campaign)
     brief = db.scalar(select(Brief).where(Brief.campaign_id == campaign.id))
     if brief is None:
         raise HTTPException(

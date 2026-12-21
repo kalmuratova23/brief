@@ -14,3 +14,11 @@ def get_campaign_for_user(campaign_id: int, user: User, db: Session) -> Campaign
             detail="Campaign not found",
         )
     return campaign
+
+
+def ensure_campaign_editable(campaign: Campaign) -> None:
+    if campaign.status not in {"draft", "changes_requested"}:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Campaigns in review or approved cannot be edited",
+        )

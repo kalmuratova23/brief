@@ -1,5 +1,10 @@
 from datetime import date, timedelta
 
+from sqlalchemy import select
+
+from app.db import get_db
+from app.main import app
+from app.models import Campaign
 from app.schemas.brief import BriefContent
 from app.services.brief_generator import (
     BriefGenerationError,
@@ -109,6 +114,37 @@ def test_head_can_view_but_not_generate_or_edit_briefs(client, monkeypatch):
         ).status_code
         == 403
     )
+
+
+def test_specialist_cannot_edit_or_regenerate_brief_after_submission(
+        client, monkeypatch
+):
+        login(client)
+        campaign_id = client.post("/campaigns", json=CAMPAIGN).json()["id"]
+        monkeypatch.setattr(
+            "app.routers.briefs.generate_brief",
+            lambda campaign: GeneratedBrief(
+                content=BriefContent.model_validate(BRIEF_CONTENT),
+                model="test-model",
+                generation_ms=100,
+            ),
+        )
+        assert client.post(f"/campaigns/{campaign_id}/brief").status_code == 200
+
+        session_generator = app.dependency_overrides[get_db]()
+        session = next(session_generator)
+        campaign = session.scalar(select(Campaign).where(Campaign.id == campaign_id))
+        campaign.status = "on_review"
+        session.commit()
+        session_generator.close()
+
+        assert client.post(f"/campaigns/{campaign_id}/brief").status_code == 409
+        updated = client.put(
+            f"/campaigns/{campaign_id}/brief",
+            json={"content_json": BRIEF_CONTENT},
+        )
+        assert updated.status_code == 409
+        assert "cannot be edited" in updated.json()["detail"]
 
 
 def test_brief_update_rejects_invalid_structured_content(client):

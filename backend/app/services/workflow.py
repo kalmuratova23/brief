@@ -22,11 +22,15 @@ def transition_campaign(
     actor: User,
     to_status: CampaignStatus,
     comment: str | None = None,
+    *,
+    has_brief: bool,
 ) -> StatusChange:
     allowed_transitions = ROLE_TRANSITIONS.get(actor.role, set())
     transition = (campaign.status, to_status)
     if transition not in allowed_transitions:
         raise WorkflowError("This status transition is not allowed for your role.")
+    if not has_brief:
+        raise WorkflowError("A brief is required before this campaign can be reviewed.")
 
     normalized_comment = comment.strip() if comment and comment.strip() else None
     if to_status == "changes_requested" and normalized_comment is None:
