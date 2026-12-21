@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: briefflow
+      POSTGRES_USER: briefflow
+      POSTGRES_PASSWORD: briefflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - briefflow-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U briefflow -d briefflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  briefflow-postgres:

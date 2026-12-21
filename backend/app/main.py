@@ -1,0 +1,12 @@
+from fastapi import FastAPI
+
+from app.routers import auth, campaigns
+
+app = FastAPI(title="BriefFlow API", version="0.1.0")
+app.include_router(auth.router)
+app.include_router(campaigns.router)
+
+
+@app.get("/health", tags=["health"])
+def health() -> dict[str, str]:
+    return {"status": "ok"}
