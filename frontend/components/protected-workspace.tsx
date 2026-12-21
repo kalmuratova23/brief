@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { ApiError, api, type User } from "@/lib/api";
 import { initials } from "@/lib/format";
 
 export function ProtectedWorkspace({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,20 +78,38 @@ export function ProtectedWorkspace({ children }: { children: ReactNode }) {
   return (
     <div className="workspace">
       <aside className="sidebar">
-        <Link className="brand sidebar-brand" href="/campaigns">
+        <Link className="brand sidebar-brand" href="/dashboard">
           <span className="brand-mark">B</span>
           <span>BriefFlow</span>
         </Link>
         <div className="sidebar-section-label">Workspace</div>
         <nav aria-label="Main navigation">
           <Link
-            className="side-link side-link--active"
+            className={`side-link ${pathname === "/dashboard" ? "side-link--active" : ""}`}
+            href="/dashboard"
+          >
+            <span className="side-link-icon" aria-hidden="true">
+              ◫
+            </span>
+            Dashboard
+          </Link>
+          <Link
+            className={`side-link ${pathname.startsWith("/campaigns") ? "side-link--active" : ""}`}
             href="/campaigns"
           >
             <span className="side-link-icon" aria-hidden="true">
               ▤
             </span>
             Campaigns
+          </Link>
+          <Link
+            className={`side-link ${pathname === "/calendar" ? "side-link--active" : ""}`}
+            href="/calendar"
+          >
+            <span className="side-link-icon" aria-hidden="true">
+              ▦
+            </span>
+            Calendar
           </Link>
         </nav>
         <div className="sidebar-bottom">

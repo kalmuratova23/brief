@@ -11,9 +11,11 @@ function cleanLines(values: string[]): string[] {
 export function BriefEditor({
   brief,
   onSaved,
+  editable,
 }: {
   brief: Brief;
   onSaved: (brief: Brief) => void;
+  editable: boolean;
 }) {
   const [content, setContent] = useState(brief.content_json);
   const [saving, setSaving] = useState(false);
@@ -87,7 +89,8 @@ export function BriefEditor({
 
   return (
     <form className="brief-editor" onSubmit={handleSave}>
-      <section className="brief-section">
+      <fieldset className="brief-editor-fields" disabled={!editable}>
+        <section className="brief-section">
         <div className="brief-section-heading">
           <span className="section-number">01</span>
           <div>
@@ -133,9 +136,9 @@ export function BriefEditor({
             />
           </div>
         </div>
-      </section>
+        </section>
 
-      <section className="brief-section">
+        <section className="brief-section">
         <div className="brief-section-heading">
           <span className="section-number">02</span>
           <div>
@@ -193,9 +196,9 @@ export function BriefEditor({
             />
           </div>
         </div>
-      </section>
+        </section>
 
-      <section className="brief-section">
+        <section className="brief-section">
         <div className="brief-section-heading">
           <span className="section-number">03</span>
           <div>
@@ -242,9 +245,9 @@ export function BriefEditor({
             </div>
           ))}
         </div>
-      </section>
+        </section>
 
-      <section className="brief-section">
+        <section className="brief-section">
         <div className="brief-section-heading">
           <span className="section-number">04</span>
           <div>
@@ -278,21 +281,28 @@ export function BriefEditor({
             <span className="field-hint">One item per line.</span>
           </div>
         </div>
-      </section>
+        </section>
+      </fieldset>
 
-      {error && (
+      {editable && error && (
         <div className="error-banner" role="alert">
           {error}
         </div>
       )}
-      <footer className="form-footer">
-        <span className="form-footer-note">
-          Changes are saved to this campaign brief.
-        </span>
-        <button className="primary-button" disabled={saving} type="submit">
-          {saving ? "Saving brief…" : "Save brief"}
-        </button>
-      </footer>
+      {editable ? (
+        <footer className="form-footer">
+          <span className="form-footer-note">
+            Changes are saved to this campaign brief.
+          </span>
+          <button className="primary-button" disabled={saving} type="submit">
+            {saving ? "Saving brief…" : "Save brief"}
+          </button>
+        </footer>
+      ) : (
+        <p className="brief-readonly-note">
+          This brief is read-only while you review the campaign.
+        </p>
+      )}
     </form>
   );
 }

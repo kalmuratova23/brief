@@ -74,6 +74,25 @@ export interface Brief {
   updated_at: string;
 }
 
+export interface StatusChange {
+  id: number;
+  campaign_id: number;
+  from_status: CampaignStatus | null;
+  to_status: CampaignStatus;
+  comment: string | null;
+  changed_by: number;
+  changed_by_name: string;
+  changed_at: string;
+}
+
+export interface DashboardSummary {
+  campaigns_by_status: Record<CampaignStatus, number>;
+  budget_by_category: Record<CampaignCategory, number>;
+  upcoming_launches: Campaign[];
+  briefs_generated: number;
+  estimated_time_saved_minutes: number;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -163,6 +182,18 @@ export const api = {
       method: "PUT",
       body: JSON.stringify({ content_json: content }),
     }),
+  statusHistory: (id: number) =>
+    request<StatusChange[]>(`/campaigns/${id}/history`),
+  transitionCampaign: (
+    id: number,
+    toStatus: CampaignStatus,
+    comment: string | null = null,
+  ) =>
+    request<Campaign>(`/campaigns/${id}/status`, {
+      method: "POST",
+      body: JSON.stringify({ to_status: toStatus, comment }),
+    }),
+  dashboard: () => request<DashboardSummary>("/dashboard"),
   createCampaign: (campaign: CampaignPayload) =>
     request<Campaign>("/campaigns", {
       method: "POST",

@@ -5,7 +5,15 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { BriefEditor } from "@/components/brief-editor";
-import { ApiError, api, type Brief, type Campaign, type User } from "@/lib/api";
+import {
+  ApiError,
+  api,
+  type Brief,
+  type Campaign,
+  type CampaignStatus,
+  type StatusChange,
+  type User,
+} from "@/lib/api";
 import {
   formatBudget,
   formatCategory,
@@ -20,20 +28,31 @@ export default function CampaignDetailPage() {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [brief, setBrief] = useState<Brief | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [history, setHistory] = useState<StatusChange[]>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [workflowError, setWorkflowError] = useState<string | null>(null);
+  const [transitioning, setTransitioning] = useState(false);
+  const [requestChangesOpen, setRequestChangesOpen] = useState(false);
+  const [reviewComment, setReviewComment] = useState("");
 
   useEffect(() => {
     let active = true;
     if (invalidId) return;
 
-    Promise.all([api.campaign(campaignId), api.brief(campaignId), api.me()])
-      .then(([campaignData, briefData, currentUser]) => {
+    Promise.all([
+      api.campaign(campaignId),
+      api.brief(campaignId),
+      api.me(),
+      api.statusHistory(campaignId),
+    ])
+      .then(([campaignData, briefData, currentUser, statusHistory]) => {
         if (!active) return;
         setCampaign(campaignData);
         setBrief(briefData);
         setUser(currentUser);
+        setHistory(statusHistory);
       })
       .catch((cause: unknown) => {
         if (active) {
@@ -72,7 +91,54 @@ export default function CampaignDetailPage() {
     }
   }
 
+  async function handleTransition(
+    toStatus: CampaignStatus,
+    comment: string | null = null,
+  ) {
+    if (!campaign) return;
+    setTransitioning(true);
+    setWorkflowError(null);
+    try {
+      const updatedCampaign = await api.transitionCampaign(
+        campaign.id,
+        toStatus,
+        comment,
+      );
+      setCampaign(updatedCampaign);
+      setReviewComment("");
+      setRequestChangesOpen(false);
+      try {
+        setHistory(await api.statusHistory(campaign.id));
+      } catch {
+        setWorkflowError(
+          "The status was updated, but the activity history could not be refreshed.",
+        );
+      }
+    } catch (cause) {
+      setWorkflowError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not update the campaign status.",
+      );
+    } finally {
+      setTransitioning(false);
+    }
+  }
+
+  function submitChangeRequest() {
+    const comment = reviewComment.trim();
+    if (!comment) {
+      setWorkflowError("Add a comment explaining the requested changes.");
+      return;
+    }
+    void handleTransition("changes_requested", comment);
+  }
+
   const canEdit = user?.role === "specialist";
+  const canSendForReview =
+    canEdit &&
+    (campaign?.status === "draft" || campaign?.status === "changes_requested");
+  const canReview = user?.role === "head" && campaign?.status === "on_review";
 
   if (invalidId) {
     return (
@@ -182,6 +248,131 @@ export default function CampaignDetailPage() {
         </div>
       </section>
 
+      <section className="workflow-panel">
+        <div className="workflow-panel-heading">
+          <div>
+            <p className="page-kicker">Approval workflow</p>
+            <h2>Review & activity</h2>
+            <p>
+              {canSendForReview
+                ? "Share this campaign with the Head of Marketing when it is ready."
+                : canReview
+                  ? "Review the campaign and brief, then approve or request changes."
+                  : "Follow the campaign through its approval history."}
+            </p>
+          </div>
+          <div className="workflow-actions">
+            {canSendForReview && (
+              <button
+                className="primary-button"
+                disabled={transitioning}
+                onClick={() => void handleTransition("on_review")}
+                type="button"
+              >
+                {transitioning ? "Sending…" : "Send for review"}
+              </button>
+            )}
+            {canReview && (
+              <>
+                <button
+                  className="secondary-button"
+                  disabled={transitioning}
+                  onClick={() => setRequestChangesOpen((open) => !open)}
+                  type="button"
+                >
+                  Request changes
+                </button>
+                <button
+                  className="primary-button"
+                  disabled={transitioning}
+                  onClick={() => void handleTransition("approved")}
+                  type="button"
+                >
+                  {transitioning ? "Saving…" : "Approve brief"}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {canReview && requestChangesOpen && (
+          <div className="review-comment-form">
+            <div className="field">
+              <label htmlFor="review-comment">
+                What changes are needed? <span aria-hidden="true">*</span>
+              </label>
+              <textarea
+                id="review-comment"
+                maxLength={2000}
+                onChange={(event) => setReviewComment(event.target.value)}
+                placeholder="Add a clear note for the campaign specialist"
+                required
+                value={reviewComment}
+              />
+            </div>
+            <button
+              className="primary-button"
+              disabled={transitioning || !reviewComment.trim()}
+              onClick={submitChangeRequest}
+              type="button"
+            >
+              {transitioning ? "Sending…" : "Send change request"}
+            </button>
+          </div>
+        )}
+
+        {workflowError && (
+          <div className="error-banner workflow-error" role="alert">
+            {workflowError}
+          </div>
+        )}
+
+        <div className="workflow-history">
+          <h3>Activity</h3>
+          {history.length === 0 ? (
+            <p className="workflow-empty">
+              No status changes have been recorded for this campaign yet.
+            </p>
+          ) : (
+            <ol className="timeline">
+              {history.map((change) => (
+                <li className="timeline-item" key={change.id}>
+                  <span
+                    className={`timeline-marker timeline-marker--${change.to_status}`}
+                    aria-hidden="true"
+                  />
+                  <div className="timeline-entry">
+                    <div className="timeline-title">
+                      <strong>
+                        {change.from_status
+                          ? formatStatus(change.from_status)
+                          : "Campaign created"}
+                      </strong>
+                      <span aria-hidden="true">→</span>
+                      <span
+                        className={`status-pill status-pill--${change.to_status}`}
+                      >
+                        {formatStatus(change.to_status)}
+                      </span>
+                    </div>
+                    <p className="timeline-byline">
+                      {change.changed_by_name} ·{" "}
+                      {new Date(change.changed_at).toLocaleString("en-US", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </p>
+                    {change.comment && (
+                      <p className="timeline-comment">{change.comment}</p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </section>
+
       <section className="brief-workspace">
         <div className="brief-workspace-heading">
           <div>
@@ -238,7 +429,12 @@ export default function CampaignDetailPage() {
                   ` · ${(brief.generation_ms / 1000).toFixed(1)}s`}
               </span>
             </div>
-            <BriefEditor brief={brief} onSaved={setBrief} />
+            <BriefEditor
+              brief={brief}
+              editable={canEdit}
+              key={`${brief.id}-${JSON.stringify(brief.content_json)}`}
+              onSaved={setBrief}
+            />
           </div>
         ) : (
           <div className="brief-placeholder">

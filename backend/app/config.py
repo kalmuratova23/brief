@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     access_token_minutes: int = 480
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str = "claude-sonnet-5-5"
+    manual_brief_minutes: int = Field(default=40, ge=0)
+    ai_brief_minutes: int = Field(default=5, ge=0)
 
     model_config = SettingsConfigDict(
         env_file=".env",
