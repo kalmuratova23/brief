@@ -6,15 +6,9 @@ from app.db import get_db
 from app.dependencies import get_current_user
 from app.models import Campaign, User
 from app.schemas.campaign import CampaignCreate, CampaignRead, CampaignUpdate
+from app.services.campaign_access import get_campaign_for_user
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
-
-
-def _campaign_for_user(campaign_id: int, user: User, db: Session) -> Campaign:
-    campaign = db.get(Campaign, campaign_id)
-    if campaign is None or (user.role == "specialist" and campaign.created_by != user.id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Campaign not found")
-    return campaign
 
 
 @router.post("", response_model=CampaignRead, status_code=status.HTTP_201_CREATED)
@@ -49,7 +43,7 @@ def get_campaign(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Campaign:
-    return _campaign_for_user(campaign_id, current_user, db)
+    return get_campaign_for_user(campaign_id, current_user, db)
 
 
 @router.patch("/{campaign_id}", response_model=CampaignRead)
@@ -61,7 +55,7 @@ def update_campaign(
 ) -> Campaign:
     if current_user.role != "specialist":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only specialists can edit campaigns")
-    campaign = _campaign_for_user(campaign_id, current_user, db)
+    campaign = get_campaign_for_user(campaign_id, current_user, db)
     changes = payload.model_dump(exclude_unset=True)
     proposed_start = changes.get("start_date", campaign.start_date)
     proposed_end = changes.get("end_date", campaign.end_date)
@@ -85,7 +79,7 @@ def delete_campaign(
 ) -> Response:
     if current_user.role != "specialist":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only specialists can delete campaigns")
-    campaign = _campaign_for_user(campaign_id, current_user, db)
+    campaign = get_campaign_for_user(campaign_id, current_user, db)
     if campaign.status != "draft":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

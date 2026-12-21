@@ -1,10 +1,11 @@
 from fastapi import FastAPI
 
-from app.routers import auth, campaigns
+from app.routers import auth, briefs, campaigns
 
 app = FastAPI(title="BriefFlow API", version="0.1.0")
 app.include_router(auth.router)
 app.include_router(campaigns.router)
+app.include_router(briefs.router)
 
 
 @app.get("/health", tags=["health"])

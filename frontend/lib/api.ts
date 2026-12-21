@@ -44,6 +44,36 @@ export interface Campaign extends CampaignPayload {
   updated_at: string;
 }
 
+export interface ChannelActivation {
+  channel: CampaignChannel;
+  idea: string;
+  format: string;
+}
+
+export interface BriefContent {
+  campaign_summary: string;
+  audience_insight: string;
+  key_message: string;
+  creative_concept: string;
+  creative_direction: string;
+  tone_of_voice: string[];
+  channel_activations: ChannelActivation[];
+  call_to_action: string;
+  success_metrics: string[];
+  mandatories: string[];
+}
+
+export interface Brief {
+  id: number;
+  campaign_id: number;
+  content_json: BriefContent;
+  generated_by_ai: boolean;
+  model: string | null;
+  generation_ms: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -125,6 +155,14 @@ export const api = {
   me: () => request<User>("/auth/me"),
   campaigns: () => request<Campaign[]>("/campaigns"),
   campaign: (id: number) => request<Campaign>(`/campaigns/${id}`),
+  brief: (id: number) => request<Brief | null>(`/campaigns/${id}/brief`),
+  generateBrief: (id: number) =>
+    request<Brief>(`/campaigns/${id}/brief`, { method: "POST" }),
+  updateBrief: (id: number, content: BriefContent) =>
+    request<Brief>(`/campaigns/${id}/brief`, {
+      method: "PUT",
+      body: JSON.stringify({ content_json: content }),
+    }),
   createCampaign: (campaign: CampaignPayload) =>
     request<Campaign>("/campaigns", {
       method: "POST",

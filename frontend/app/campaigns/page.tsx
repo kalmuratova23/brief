@@ -247,9 +247,13 @@ export default function CampaignsPage() {
               {filteredCampaigns.map((campaign) => (
                 <tr key={campaign.id}>
                   <td>
-                    <span className="campaign-name" title={campaign.name}>
+                    <Link
+                      className="campaign-name"
+                      href={`/campaigns/${campaign.id}`}
+                      title={campaign.name}
+                    >
                       {campaign.name}
-                    </span>
+                    </Link>
                     <span className="campaign-product" title={campaign.product}>
                       {campaign.product}
                     </span>

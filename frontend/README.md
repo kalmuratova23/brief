@@ -10,4 +10,5 @@ browser CORS configuration.
 3. Run `npm install` and `npm run dev`, then open `http://localhost:3000`.
 
 The demo password is the `DEMO_PASSWORD` value used when running the backend
-seed script.
+seed script. To generate briefs, set `ANTHROPIC_API_KEY` in the backend
+environment; the model defaults to `claude-sonnet-5-5`.
