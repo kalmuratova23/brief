@@ -67,6 +67,20 @@ def test_campaign_validation_rejects_bad_dates_and_negative_budget(client):
     assert client.post("/campaigns", json=negative_budget).status_code == 422
 
 
+def test_campaign_patch_rejects_null_fields_except_notes(client):
+    login(client)
+    campaign = {**CAMPAIGN, "notes": "Initial note"}
+    campaign_id = client.post("/campaigns", json=campaign).json()["id"]
+
+    for field in ("name", "start_date", "channels"):
+        response = client.patch(f"/campaigns/{campaign_id}", json={field: None})
+        assert response.status_code == 422
+
+    response = client.patch(f"/campaigns/{campaign_id}", json={"notes": None})
+    assert response.status_code == 200
+    assert response.json()["notes"] is None
+
+
 def test_specialist_cannot_delete_non_draft_campaign(client):
     login(client)
     campaign_id = client.post("/campaigns", json=CAMPAIGN).json()["id"]

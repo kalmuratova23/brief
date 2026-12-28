@@ -38,11 +38,11 @@ Both accounts use the password configured as `DEMO_PASSWORD` when seeding.
 
 ### Screenshots
 
-Screenshot placeholders for the portfolio demo:
+![BriefFlow dashboard](docs/screenshots/dashboard.png)
 
-- **Dashboard:** replace with a dashboard screenshot.
-- **Campaign review:** replace with a campaign detail and approval-history screenshot.
-- **Calendar:** replace with a monthly campaign calendar screenshot.
+![Campaign review](docs/screenshots/campaign-review.png)
+
+![Campaign calendar](docs/screenshots/calendar.png)
 
 ## Architecture
 
@@ -151,6 +151,7 @@ uv run python -m pytest -q tests
 ```bash
 cd frontend
 npm run lint
+npx next typegen
 npx tsc --noEmit
 npm run build
 ```

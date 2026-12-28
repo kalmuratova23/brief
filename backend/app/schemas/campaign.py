@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -53,6 +53,19 @@ class CampaignUpdate(BaseModel):
     end_date: date | None = None
     kpis: list[str] | None = Field(default=None, min_length=1)
     notes: str | None = Field(default=None, max_length=4000)
+
+    @model_validator(mode="before")
+    @classmethod
+    def reject_null_updates(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            null_fields = [
+                field
+                for field, value in data.items()
+                if value is None and field != "notes"
+            ]
+            if null_fields:
+                raise ValueError(f"Fields cannot be null: {', '.join(null_fields)}")
+        return data
 
     @model_validator(mode="after")
     def validate_date_range(self):
